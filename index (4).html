@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ارزیابی تأثیرات اجتماعی پروژه‌ها | SIA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: { 50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',300:'#a5b4fc',400:'#818cf8',500:'#6366f1',600:'#4f46e5',700:'#4338ca',800:'#3730a3',900:'#312e81' },
+            success: { 500:'#10b981',600:'#059669' },
+            warning: { 500:'#f59e0b',600:'#d97706' },
+            danger: { 500:'#ef4444',600:'#dc2626' }
+          },
+          fontFamily: { vazir: ['Vazirmatn', 'system-ui', 'sans-serif'] },
+          borderRadius: { '2xl':'1rem', '3xl':'1.5rem', '4xl':'2rem' },
+          boxShadow: {
+            'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.15)',
+            'soft': '0 4px 20px -2px rgba(0,0,0,0.08)',
+            'glow': '0 0 20px rgba(99,102,241,0.35)'
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: rgba(255,255,255,0.75);
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: rgba(148,163,184,0.25);
+    }
+    .dark {
+      --bg: #0f172a;
+      --card: rgba(30,41,59,0.75);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: rgba(148,163,184,0.15);
+    }
+    * { font-family: 'Vazirmatn', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); overflow-x: hidden; }
+    .glass {
+      background: var(--card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+    }
+    .mesh-bg {
+      background-color: #f8fafc;
+      background-image:
+        radial-gradient(at 40% 20%, hsla(228,100%,74%,0.18) 0px, transparent 50%),
+        radial-gradient(at 80% 0%, hsla(189,100%,56%,0.12) 0px, transparent 50%),
+        radial-gradient(at 0% 50%, hsla(355,100%,93%,0.15) 0px, transparent 50%),
+        radial-gradient(at 80% 50%, hsla(340,100%,76%,0.1) 0px, transparent 50%),
+        radial-gradient(at 0% 100%, hsla(22,100%,77%,0.12) 0px, transparent 50%);
+    }
+    .dark .mesh-bg {
+      background-color: #0f172a;
+      background-image:
+        radial-gradient(at 40% 20%, hsla(228,80%,40%,0.25) 0px, transparent 50%),
+        radial-gradient(at 80% 0%, hsla(189,70%,30%,0.2) 0px, transparent 50%),
+        radial-gradient(at 0% 50%, hsla(280,60%,30%,0.15) 0px, transparent 50%);
+    }
+    .page { display: none; animation: fadeSlideIn 0.35s ease forwards; }
+    .page.active { display: block; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes ripple {
+      to { transform: scale(4); opacity: 0; }
+    }
+    .ripple {
+      position: absolute; border-radius: 50%; background: rgba(255,255,255,0.4);
+      transform: scale(0); animation: ripple 0.6s linear; pointer-events: none;
+    }
+    .btn-press:active { transform: scale(0.96); }
+    .skeleton {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    .dark .skeleton {
+      background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+      background-size: 200% 100%;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    @keyframes countUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .toast {
+      position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(100px);
+      z-index: 9999; transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      opacity: 0; pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+    .modal-sheet {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 101;
+      transform: translateY(100%); transition: transform 0.4s cubic-bezier(0.32,0.72,0,1);
+      max-height: 92vh; border-radius: 24px 24px 0 0; overflow-y: auto;
+    }
+    .modal-sheet.open { transform: translateY(0); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeSlideIn 0.3s ease; }
+    .bottom-nav { backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+    .nav-item.active { color: #6366f1; }
+    .dark .nav-item.active { color: #818cf8; }
+    .progress-ring { transition: stroke-dashoffset 0.8s ease; }
+    .impact-matrix-cell { transition: all 0.2s; }
+    .impact-matrix-cell:hover { transform: scale(1.05); z-index: 2; }
+    .typewriter::after { content: '|'; animation: blink 0.8s infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .chip { transition: all 0.2s; }
+    .chip.active { background: #6366f1; color: white; border-color: #6366f1; }
+    .slider-track { -webkit-appearance: none; height: 8px; border-radius: 4px; background: #e2e8f0; }
+    .dark .slider-track { background: #334155; }
+    .slider-track::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+      background: #6366f1; cursor: pointer; box-shadow: 0 2px 8px rgba(99,102,241,0.4);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0); }
+  </style>
+</head>
+<body class="mesh-bg min-h-screen font-vazir antialiased">
+
+  <!-- Toast -->
+  <div id="toast" class="toast glass px-5 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2 min-w-[240px] justify-center"></div>
+
+  <!-- App Root -->
+  <div id="app" class="min-h-screen pb-24">
+
+    <!-- ========== SPLASH / LOGIN ========== -->
+    <div id="page-login" class="page active min-h-screen flex flex-col items-center justify-center px-6 relative overflow-hidden">
+      <div class="absolute inset-0 opacity-30">
+        <div class="absolute top-20 right-10 w-40 h-40 bg-primary-400 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-32 left-8 w-32 h-32 bg-violet-400 rounded-full blur-3xl"></div>
+      </div>
+      <div class="relative z-10 text-center mb-12">
+        <div class="w-20 h-20 mx-auto mb-6 rounded-3xl bg-gradient-to-br from-primary-500 to-violet-500 flex items-center justify-center shadow-glow">
+          <i data-lucide="shield-check" class="w-10 h-10 text-white"></i>
+        </div>
+        <h1 class="text-2xl font-bold mb-2">ارزیابی تأثیرات اجتماعی</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">پروژه‌ها · Social Impact Assessment</p>
+      </div>
+      <div class="relative z-10 w-full max-w-sm space-y-4">
+        <p class="text-center text-sm text-slate-500 mb-4">نقش خود را انتخاب کنید</p>
+        <button onclick="loginAs('manager')" class="btn-press glass w-full p-5 rounded-3xl flex items-center gap-4 shadow-soft hover:shadow-glow transition-all group">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-violet-600 flex items-center justify-center shrink-0">
+            <i data-lucide="layout-dashboard" class="w-7 h-7 text-white"></i>
+          </div>
+          <div class="text-right flex-1">
+            <div class="font-bold text-lg">مدیر</div>
+            <div class="text-xs text-slate-500">دسترسی کامل · تحلیل هوش مصنوعی</div>
+          </div>
+          <i data-lucide="chevron-left" class="w-5 h-5 text-slate-400 group-hover:text-primary-500 transition"></i>
+        </button>
+        <button onclick="loginAs('assessor')" class="btn-press glass w-full p-5 rounded-3xl flex items-center gap-4 shadow-soft hover:shadow-glow transition-all group">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shrink-0">
+            <i data-lucide="clipboard-list" class="w-7 h-7 text-white"></i>
+          </div>
+          <div class="text-right flex-1">
+            <div class="font-bold text-lg">ارزیاب</div>
+            <div class="text-xs text-slate-500">ثبت تأثیرات · پایش پروژه‌ها</div>
+          </div>
+          <i data-lucide="chevron-left" class="w-5 h-5 text-slate-400 group-hover:text-emerald-500 transition"></i>
+        </button>
+      </div>
+      <p class="absolute bottom-8 text-xs text-slate-400">نسخه پروتوتایپ ۱.۰ · آفلاین</p>
+    </div>
+
+    <!-- ========== HOME / DASHBOARD ========== -->
+    <div id="page-home" class="page">
+      <header class="sticky top-0 z-40 glass px-4 py-3 flex items-center justify-between safe-bottom">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-primary-500 to-violet-500 flex items-center justify-center text-white font-bold text-sm" id="user-avatar">م</div>
+          <div>
+            <div class="text-xs text-slate-500" id="user-role">مدیر</div>
+            <div class="font-semibold text-sm" id="user-name">مدیر سیستم</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleTheme()" class="w-10 h-10 rounded-xl glass flex items-center justify-center btn-press" aria-label="تغییر تم">
+            <i data-lucide="sun" class="w-5 h-5 dark:hidden"></i>
+            <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
+          </button>
+        </div>
+      </header>
+
+      <main class="px-4 pt-4 space-y-5">
+        <div>
+          <h2 class="text-xl font-bold mb-1">داشبورد</h2>
+          <p class="text-sm text-slate-500">خلاصه وضعیت پروژه‌ها</p>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 gap-3" id="kpi-cards">
+          <div class="glass p-4 rounded-3xl shadow-soft">
+            <div class="flex items-center gap-2 mb-2">
+              <div class="w-8 h-8 rounded-xl bg-primary-100 dark:bg-primary-900/40 flex items-center justify-center">
+                <i data-lucide="folder-kanban" class="w-4 h-4 text-primary-600"></i>
+              </div>
+              <span class="text-xs text-slate-500">پروژه‌ها</span>
+            </div>
+            <div class="text-2xl font-bold" id="kpi-projects">0</div>
+          </div>
+          <div class="glass p-4 rounded-3xl shadow-soft">
+            <div class="flex items-center gap-2 mb-2">
+              <div class="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
+                <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i>
+              </div>
+              <span class="text-xs text-slate-500">تأثیرات</span>
+            </div>
+            <div class="text-2xl font-bold" id="kpi-impacts">0</div>
+          </div>
+          <div class="glass p-4 rounded-3xl shadow-soft">
+            <div class="flex items-center gap-2 mb-2">
+              <div class="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i>
+              </div>
+              <span class="text-xs text-slate-500">میانگین ریسک</span>
+            </div>
+            <div class="text-2xl font-bold" id="kpi-risk">۰</div>
+          </div>
+          <div class="glass p-4 rounded-3xl shadow-soft">
+            <div class="flex items-center gap-2 mb-2">
+              <div class="w-8 h-8 rounded-xl bg-violet-100 dark:bg-violet-900/40 flex items-center justify-center">
+                <i data-lucide="users" class="w-4 h-4 text-violet-600"></i>
+              </div>
+              <span class="text-xs text-slate-500">ذی‌نفعان</span>
+            </div>
+            <div class="text-2xl font-bold" id="kpi-stakeholders">0</div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="glass p-4 rounded-3xl shadow-soft">
+            <h3 class="font-semibold text-sm mb-3">توزیع تأثیرات</h3>
+            <div class="h-44"><canvas id="chart-impact-donut"></canvas></div>
+          </div>
+          <div class="glass p-4 rounded-3xl shadow-soft">
+            <h3 class="font-semibold text-sm mb-3">ریسک پروژه‌ها</h3>
+            <div class="h-44"><canvas id="chart-risk-bar"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Recent Projects -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold">پروژه‌های اخیر</h3>
+            <button onclick="navigate('projects')" class="text-xs text-primary-600 font-medium">همه</button>
+          </div>
+          <div id="recent-projects" class="space-y-3"></div>
+        </div>
+      </main>
+
+      <!-- FAB -->
+      <button onclick="openAddProject()" class="fixed bottom-24 left-5 z-30 w-14 h-14 rounded-full bg-gradient-to-br from-primary-500 to-violet-600 text-white shadow-glow flex items-center justify-center btn-press" aria-label="پروژه جدید">
+        <i data-lucide="plus" class="w-6 h-6"></i>
+      </button>
+    </div>
+
+    <!-- ========== PROJECTS ========== -->
+    <div id="page-projects" class="page">
+      <header class="sticky top-0 z-40 glass px-4 py-3">
+        <h2 class="text-lg font-bold mb-3">پروژه‌ها</h2>
+        <div class="flex gap-2 mb-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
+            <input id="project-search" type="text" placeholder="جستجو..." class="w-full pr-10 pl-4 py-2.5 rounded-2xl glass text-sm outline-none focus:ring-2 focus:ring-primary-400" oninput="filterProjects()" />
+          </div>
+        </div>
+        <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar" id="status-filters">
+          <button onclick="setStatusFilter('all')" class="chip px-4 py-1.5 rounded-full text-xs border border-slate-200 dark:border-slate-600 whitespace-nowrap active" data-status="all">همه</button>
+          <button onclick="setStatusFilter('draft')" class="chip px-4 py-1.5 rounded-full text-xs border border-slate-200 dark:border-slate-600 whitespace-nowrap" data-status="draft">پیش‌نویس</button>
+          <button onclick="setStatusFilter('review')" class="chip px-4 py-1.5 rounded-full text-xs border border-slate-200 dark:border-slate-600 whitespace-nowrap" data-status="review">در بررسی</button>
+          <button onclick="setStatusFilter('approved')" class="chip px-4 py-1.5 rounded-full text-xs border border-slate-200 dark:border-slate-600 whitespace-nowrap" data-status="approved">تأییدشده</button>
+        </div>
+      </header>
+      <main class="px-4 pt-4 space-y-3" id="projects-list"></main>
+    </div>
+
+    <!-- ========== PROJECT DETAIL ========== -->
+    <div id="page-detail" class="page">
+      <header class="sticky top-0 z-40 glass px-4 py-3 flex items-center gap-3">
+        <button onclick="navigate('projects')" class="w-10 h-10 rounded-xl glass flex items-center justify-center btn-press" aria-label="بازگشت">
+          <i data-lucide="arrow-right" class="w-5 h-5"></i>
+        </button>
+        <div class="flex-1 min-w-0">
+          <h2 class="font-bold text-sm truncate" id="detail-title">جزئیات پروژه</h2>
+          <p class="text-xs text-slate-500" id="detail-type"></p>
+        </div>
+        <button onclick="openAddImpact()" class="w-10 h-10 rounded-xl bg-primary-500 text-white flex items-center justify-center btn-press" aria-label="افزودن تأثیر">
+          <i data-lucide="plus" class="w-5 h-5"></i>
+        </button>
+      </header>
+
+      <!-- Tabs -->
+      <div class="sticky top-[60px] z-30 glass px-2 py-2 overflow-x-auto no-scrollbar">
+        <div class="flex gap-1 min-w-max" id="detail-tabs">
+          <button class="tab-btn px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap active bg-primary-500 text-white" data-tab="overview">نمای کلی</button>
+          <button class="tab-btn px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap text-slate-600 dark:text-slate-300" data-tab="stakeholders">ذی‌نفعان</button>
+          <button class="tab-btn px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap text-slate-600 dark:text-slate-300" data-tab="impacts">تأثیرات</button>
+          <button class="tab-btn px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap text-slate-600 dark:text-slate-300" data-tab="mitigation">کاهش</button>
+          <button class="tab-btn px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap text-slate-600 dark:text-slate-300" data-tab="monitor">پایش</button>
+          <button class="tab-btn px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap text-slate-600 dark:text-slate-300" data-tab="report">گزارش</button>
+        </div>
+      </div>
+
+      <main class="px-4 pt-4 pb-8">
+        <div id="tab-overview" class="tab-content active space-y-4"></div>
+        <div id="tab-stakeholders" class="tab-content space-y-3"></div>
+        <div id="tab-impacts" class="tab-content space-y-3"></div>
+        <div id="tab-mitigation" class="tab-content space-y-3"></div>
+        <div id="tab-monitor" class="tab-content space-y-4"></div>
+        <div id="tab-report" class="tab-content space-y-4"></div>
+      </main>
+    </div>
+
+    <!-- ========== AI / ADMIN ========== -->
+    <div id="page-ai" class="page">
+      <header class="sticky top-0 z-40 glass px-4 py-3">
+        <h2 class="text-lg font-bold">تحلیل هوش مصنوعی</h2>
+        <p class="text-xs text-slate-500">بینش‌های هوشمند و پیش‌بینی سناریو</p>
+      </header>
+      <main class="px-4 pt-4 space-y-5">
+        <!-- Project selector -->
+        <div class="glass p-3 rounded-2xl">
+          <label class="text-xs text-slate-500 mb-1 block">انتخاب پروژه</label>
+          <select id="ai-project-select" class="w-full bg-transparent outline-none text-sm font-medium" onchange="renderAIInsights()"></select>
+        </div>
+
+        <!-- AI Insights -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-sm">تحلیل‌های هوشمند</h3>
+            <button onclick="generateNewAI()" class="text-xs text-primary-600 font-medium flex items-center gap-1 btn-press">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              تولید جدید
+            </button>
+          </div>
+          <div id="ai-insights" class="space-y-3"></div>
+        </div>
+
+        <!-- Scenario -->
+        <div class="glass p-4 rounded-3xl shadow-soft">
+          <h3 class="font-semibold text-sm mb-3">پیش‌بینی سناریو</h3>
+          <div class="grid grid-cols-3 gap-2 mb-4" id="scenario-tabs">
+            <button onclick="setScenario('optimistic')" class="scenario-btn py-2 rounded-xl text-xs font-medium border border-emerald-300 text-emerald-700 dark:text-emerald-400 active" data-sc="optimistic">خوش‌بینانه</button>
+            <button onclick="setScenario('realistic')" class="scenario-btn py-2 rounded-xl text-xs font-medium border border-slate-300" data-sc="realistic">واقع‌بینانه</button>
+            <button onclick="setScenario('pessimistic')" class="scenario-btn py-2 rounded-xl text-xs font-medium border border-red-300 text-red-600" data-sc="pessimistic">بدبینانه</button>
+          </div>
+          <div id="scenario-content" class="text-sm space-y-2"></div>
+          <div class="h-40 mt-3"><canvas id="chart-scenario"></canvas></div>
+        </div>
+
+        <!-- Priority Matrix -->
+        <div class="glass p-4 rounded-3xl shadow-soft">
+          <h3 class="font-semibold text-sm mb-3">اولویت‌بندی اقدامات</h3>
+          <div id="priority-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Radar -->
+        <div class="glass p-4 rounded-3xl shadow-soft">
+          <h3 class="font-semibold text-sm mb-3">مقایسه پروژه‌ها (رادار)</h3>
+          <div class="h-56"><canvas id="chart-radar"></canvas></div>
+        </div>
+
+        <button onclick="printReport()" class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-primary-500 to-violet-600 text-white font-medium btn-press flex items-center justify-center gap-2">
+          <i data-lucide="file-text" class="w-5 h-5"></i>
+          گزارش مدیریتی (چاپ / PDF)
+        </button>
+      </main>
+    </div>
+
+    <!-- ========== SETTINGS ========== -->
+    <div id="page-settings" class="page">
+      <header class="sticky top-0 z-40 glass px-4 py-3">
+        <h2 class="text-lg font-bold">تنظیمات</h2>
+      </header>
+      <main class="px-4 pt-4 space-y-4">
+        <div class="glass rounded-3xl overflow-hidden shadow-soft">
+          <button onclick="toggleTheme()" class="w-full px-4 py-4 flex items-center justify-between btn-press">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-primary-100 dark:bg-primary-900/40 flex items-center justify-center">
+                <i data-lucide="palette" class="w-5 h-5 text-primary-600"></i>
+              </div>
+              <span class="font-medium text-sm">حالت تاریک / روشن</span>
+            </div>
+            <i data-lucide="sun" class="w-5 h-5 dark:hidden"></i>
+            <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
+          </button>
+          <div class="border-t border-slate-100 dark:border-slate-700"></div>
+          <button onclick="resetData()" class="w-full px-4 py-4 flex items-center justify-between btn-press text-danger-500">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-900/40 flex items-center justify-center">
+                <i data-lucide="trash-2" class="w-5 h-5 text-danger-500"></i>
+              </div>
+              <span class="font-medium text-sm">بازنشانی داده‌ها</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="glass p-5 rounded-3xl shadow-soft text-center">
+          <div class="w-16 h-16 mx-auto mb-3 rounded-3xl bg-gradient-to-br from-primary-500 to-violet-500 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-8 h-8 text-white"></i>
+          </div>
+          <h3 class="font-bold mb-1">SIA · ارزیابی تأثیرات اجتماعی</h3>
+          <p class="text-xs text-slate-500 mb-2">نسخه پروتوتایپ ۱.۰</p>
+          <p class="text-xs text-slate-400 leading-relaxed">ابزاری برای شناسایی، ارزیابی و مدیریت تأثیرات اجتماعی پروژه‌های عمرانی، انرژی و توسعه.</p>
+        </div>
+      </main>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 z-50 glass border-t border-slate-200/50 dark:border-slate-700/50 bottom-nav safe-bottom hidden">
+    <div class="flex items-center justify-around py-2 px-2">
+      <button onclick="navigate('home')" class="nav-item flex flex-col items-center gap-0.5 py-1 px-3 active" data-page="home">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium">خانه</span>
+      </button>
+      <button onclick="navigate('projects')" class="nav-item flex flex-col items-center gap-0.5 py-1 px-3" data-page="projects">
+        <i data-lucide="folder-kanban" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium">پروژه‌ها</span>
+      </button>
+      <button onclick="navigate('ai')" class="nav-item flex flex-col items-center gap-0.5 py-1 px-3" data-page="ai">
+        <i data-lucide="sparkles" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium">تحلیل AI</span>
+      </button>
+      <button onclick="navigate('settings')" class="nav-item flex flex-col items-center gap-0.5 py-1 px-3" data-page="settings">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium">تنظیمات</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal: Add Impact -->
+  <div id="modal-overlay" class="modal-overlay" onclick="closeModal()"></div>
+  <div id="modal-impact" class="modal-sheet glass">
+    <div class="p-5">
+      <div class="w-12 h-1.5 bg-slate-300 dark:bg-slate-600 rounded-full mx-auto mb-4"></div>
+      <h3 class="font-bold text-lg mb-4">افزودن تأثیر جدید</h3>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs text-slate-500 mb-2 block">نوع تأثیر</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="setImpactType('positive')" id="btn-pos" class="py-3 rounded-2xl border-2 border-emerald-400 text-emerald-600 font-medium text-sm btn-press">مثبت</button>
+            <button type="button" onclick="setImpactType('negative')" id="btn-neg" class="py-3 rounded-2xl border-2 border-slate-200 dark:border-slate-600 text-slate-500 font-medium text-sm btn-press">منفی</button>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs text-slate-500 mb-2 block">حوزه</label>
+          <div class="flex flex-wrap gap-2" id="domain-chips">
+            <button type="button" class="chip domain-chip px-3 py-1.5 rounded-full text-xs border border-slate-200 dark:border-slate-600" data-domain="اقتصادی">اقتصادی</button>
+            <button type="button" class="chip domain-chip px-3 py-1.5 rounded-full text-xs border border-slate-200 dark:border-slate-600" data-domain="اجتماعی">اجتماعی</button>
+            <button type="button" class="chip domain-chip px-3 py-1.5 rounded-full text-xs border border-slate-200 dark:border-slate-600" data-domain="فرهنگی">فرهنگی</button>
+            <button type="button" class="chip domain-chip px-3 py-1.5 rounded-full text-xs border border-slate-200 dark:border-slate-600" data-domain="سلامت">سلامت</button>
+            <button type="button" class="chip domain-chip px-3 py-1.5 rounded-full text-xs border border-slate-200 dark:border-slate-600" data-domain="محیطی">محیطی</button>
+            <button type="button" class="chip domain-chip px-3 py-1.5 rounded-full text-xs border border-slate-200 dark:border-slate-600" data-domain="حقوقی">حقوقی</button>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs text-slate-500 mb-1 block">شدت: <span id="sev-val">3</span></label>
+          <input type="range" min="1" max="5" value="3" class="slider-track w-full" id="sev-slider" oninput="updateRiskPreview()" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-500 mb-1 block">احتمال: <span id="prob-val">3</span></label>
+          <input type="range" min="1" max="5" value="3" class="slider-track w-full" id="prob-slider" oninput="updateRiskPreview()" />
+        </div>
+        <div class="glass p-3 rounded-2xl text-center">
+          <span class="text-xs text-slate-500">امتیاز ریسک</span>
+          <div class="text-3xl font-bold text-primary-600" id="risk-preview">۹</div>
+        </div>
+        <div>
+          <label class="text-xs text-slate-500 mb-1 block">عنوان تأثیر</label>
+          <input type="text" id="impact-title" class="w-full px-4 py-2.5 rounded-2xl glass text-sm outline-none focus:ring-2 focus:ring-primary-400" placeholder="مثلاً: جابجایی ساکنان" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-500 mb-1 block">توضیحات</label>
+          <textarea id="impact-desc" rows="3" class="w-full px-4 py-2.5 rounded-2xl glass text-sm outline-none focus:ring-2 focus:ring-primary-400 resize-none" placeholder="توضیح مختصر..."></textarea>
+        </div>
+        <button onclick="saveImpact()" class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-primary-500 to-violet-600 text-white font-medium btn-press">ذخیره تأثیر</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Impact Detail -->
+  <div id="modal-impact-detail" class="modal-sheet glass">
+    <div class="p-5" id="impact-detail-content"></div>
+  </div>
+
+  <script>
+    // ==================== MOCK DATA ====================
+    const mockData = {
+      projects: [
+        {
+          id: 'p1',
+          title: 'شبکه آبیاری تحت فشار روستاهای دشتستان',
+          type: 'کشاورزی روستایی',
+          location: 'بوشهر · دشتستان',
+          status: 'review',
+          progress: 58,
+          riskLevel: 'high',
+          description: 'اجرای شبکه آبیاری تحت فشار (قطره‌ای و بارانی) برای ۱۲ روستای دشتستان با هدف افزایش بهره‌وری آب و حمایت از معیشت کشاورزان خرده‌پا.',
+          stakeholders: [
+            { id: 's1', name: 'کشاورزان خرده‌پا', category: 'جوامع محلی', power: 3, interest: 5, influence: 'متوسط', concerns: ['هزینه مشارکت', 'آموزش استفاده'] },
+            { id: 's2', name: 'شوراهای اسلامی روستا', category: 'جوامع محلی', power: 4, interest: 5, influence: 'بالا', concerns: ['عدالت در توزیع', 'مشارکت'] },
+            { id: 's3', name: 'سازمان جهاد کشاورزی', category: 'دولتی', power: 5, interest: 5, influence: 'بالا', concerns: ['زمان‌بندی', 'نظارت'] },
+            { id: 's4', name: 'تعاونی‌های روستایی', category: 'جوامع محلی', power: 3, interest: 4, influence: 'متوسط', concerns: ['مدیریت مشترک', 'نگهداری'] },
+            { id: 's5', name: 'زنان روستایی', category: 'جوامع محلی', power: 2, interest: 4, influence: 'کم', concerns: ['اشتغال جانبی', 'دسترسی به آب'] },
+            { id: 's6', name: 'پیمانکار اجرایی', category: 'بخش خصوصی', power: 4, interest: 4, influence: 'متوسط', concerns: ['دسترسی جاده', 'تأمین مصالح'] },
+            { id: 's7', name: 'بخشداری مرکزی', category: 'دولتی', power: 4, interest: 3, influence: 'متوسط', concerns: ['هماهنگی بین روستاها'] },
+            { id: 's8', name: 'مالکان اراضی بالادست', category: 'جوامع محلی', power: 3, interest: 4, influence: 'متوسط', concerns: ['حق‌آبه', 'مسیر لوله‌ها'] },
+            { id: 's9', name: 'جوانان جویای کار', category: 'نیروی کار', power: 2, interest: 5, influence: 'کم', concerns: ['اشتغال موقت'] },
+            { id: 's10', name: 'سازمان آب منطقه‌ای', category: 'دولتی', power: 5, interest: 4, influence: 'بالا', concerns: ['سهمیه‌بندی آب'] },
+            { id: 's11', name: 'گروه‌های محیط زیستی محلی', category: 'جامعه مدنی', power: 2, interest: 4, influence: 'کم', concerns: ['افت سطح آب زیرزمینی'] },
+            { id: 's12', name: 'فروشندگان نهاده کشاورزی', category: 'بخش خصوصی', power: 2, interest: 3, influence: 'کم', concerns: ['بازار محلی'] }
+          ],
+          impacts: [
+            { id: 'i1', title: 'اختلاف بر سر سهم آب بین روستاها', type: 'negative', domain: 'اجتماعی', severity: 4, probability: 4, score: 16, description: 'رقابت روستاها برای دریافت سهم بیشتر از شبکه جدید می‌تواند تنش اجتماعی ایجاد کند.', affectedGroups: ['شوراها', 'کشاورزان'], mitigationPlan: 'تشکیل کمیته مشترک بین روستایی و شفاف‌سازی معیارهای تخصیص' },
+            { id: 'i2', title: 'هزینه مشارکت کشاورزان کم‌درآمد', type: 'negative', domain: 'اقتصادی', severity: 4, probability: 5, score: 20, description: 'سهم آورده کشاورزان برای اتصال به شبکه برای خانواده‌های کم‌بضاعت سنگین است.', affectedGroups: ['کشاورزان خرده‌پا'], mitigationPlan: 'یارانه هدفمند و اقساط بلندمدت برای دهک‌های پایین' },
+            { id: 'i3', title: 'تغییر الگوی کشت سنتی', type: 'negative', domain: 'فرهنگی', severity: 3, probability: 4, score: 12, description: 'برخی کشاورزان نسبت به تغییر روش آبیاری سنتی مقاومت دارند.', affectedGroups: ['کشاورزان مسن'], mitigationPlan: 'مزارع نمایشی و آموزش میدانی توسط کشاورزان پیشرو' },
+            { id: 'i4', title: 'آسیب موقت به راه‌های روستایی', type: 'negative', domain: 'اجتماعی', severity: 3, probability: 4, score: 12, description: 'حفاری و کابل‌کشی مسیر دسترسی روستاها را موقتاً مختل می‌کند.', affectedGroups: ['ساکنان'], mitigationPlan: 'زمان‌بندی خارج از فصل برداشت و بازسازی سریع مسیرها' },
+            { id: 'i5', title: 'ریسک افت سطح آب زیرزمینی', type: 'negative', domain: 'محیطی', severity: 4, probability: 3, score: 12, description: 'در صورت برداشت بیش از حد، فشار بر منابع آب زیرزمینی افزایش می‌یابد.', affectedGroups: ['کل منطقه'], mitigationPlan: 'نصب کنتور هوشمند و نظارت مستمر سازمان آب' },
+            { id: 'i6', title: 'افزایش بهره‌وری و درآمد کشاورزان', type: 'positive', domain: 'اقتصادی', severity: 5, probability: 4, score: 20, description: 'صرفه‌جویی آب و افزایش عملکرد محصول معیشت خانوارهای روستایی را بهبود می‌دهد.', affectedGroups: ['کشاورزان'], mitigationPlan: '' },
+            { id: 'i7', title: 'کاهش درگیری‌های محلی بر سر آب', type: 'positive', domain: 'اجتماعی', severity: 4, probability: 3, score: 12, description: 'توزیع منظم و شفاف آب تنش‌های قدیمی را کاهش می‌دهد.', affectedGroups: ['جوامع روستایی'], mitigationPlan: '' },
+            { id: 'i8', title: 'ایجاد فرصت شغلی برای جوانان روستا', type: 'positive', domain: 'اقتصادی', severity: 3, probability: 4, score: 12, description: 'نصب، نگهداری و آموزش سیستم نیاز به نیروی محلی دارد.', affectedGroups: ['جوانان'], mitigationPlan: '' }
+          ],
+          mitigations: [
+            { id: 'm1', title: 'تشکیل کمیته مشترک تخصیص آب', responsible: 'بخشداری + شوراها', done: false },
+            { id: 'm2', title: 'یارانه و اقساط برای کشاورزان کم‌درآمد', responsible: 'جهاد کشاورزی', done: false },
+            { id: 'm3', title: 'راه‌اندازی مزارع نمایشی آموزشی', responsible: 'ترویج کشاورزی', done: true },
+            { id: 'm4', title: 'نصب کنتور هوشمند و پایش', responsible: 'سازمان آب', done: false }
+          ],
+          indicators: [
+            { name: 'رضایت کشاورزان (٪)', values: [40, 48, 55, 62, 70] },
+            { name: 'صرفه‌جویی آب (٪)', values: [0, 12, 22, 30, 38] },
+            { name: 'تعداد خانوار تحت پوشش', values: [80, 150, 280, 420, 560] }
+          ]
+        },
+        {
+          id: 'p2',
+          title: 'احداث جاده روستایی محور تنگستان–دشتی',
+          type: 'عمرانی روستایی',
+          location: 'بوشهر · تنگستان و دشتی',
+          status: 'approved',
+          progress: 42,
+          riskLevel: 'medium',
+          description: 'احداث و آسفالت جاده ارتباطی بین ۸ روستای محروم محور تنگستان–دشتی به طول ۳۲ کیلومتر برای بهبود دسترسی به خدمات و بازار.',
+          stakeholders: [
+            { id: 's21', name: 'ساکنان روستاهای مسیر', category: 'جوامع محلی', power: 3, interest: 5, influence: 'متوسط', concerns: ['تملک زمین', 'گرد و غبار'] },
+            { id: 's22', name: 'شوراهای روستا', category: 'جوامع محلی', power: 4, interest: 5, influence: 'بالا', concerns: ['مسیر نهایی', 'مشارکت'] },
+            { id: 's23', name: 'اداره راهداری و حمل‌ونقل', category: 'دولتی', power: 5, interest: 5, influence: 'بالا', concerns: ['بودجه', 'زمان‌بندی'] },
+            { id: 's24', name: 'رانندگان محلی و تاکسی‌روستایی', category: 'نیروی کار', power: 2, interest: 4, influence: 'کم', concerns: ['رقابت', 'ایمنی'] },
+            { id: 's25', name: 'کشاورزان و باغداران', category: 'جوامع محلی', power: 3, interest: 4, influence: 'متوسط', concerns: ['عبور از باغ‌ها', 'زهکشی'] },
+            { id: 's26', name: 'معلمان و کادر بهداشت', category: 'خدماتی', power: 2, interest: 4, influence: 'کم', concerns: ['دسترسی روزانه'] },
+            { id: 's27', name: 'پیمانکار راهسازی', category: 'بخش خصوصی', power: 4, interest: 4, influence: 'متوسط', concerns: ['تأمین مصالح', 'ماشین‌آلات'] },
+            { id: 's28', name: 'بخشداری‌ها', category: 'دولتی', power: 4, interest: 4, influence: 'متوسط', concerns: ['هماهنگی بین بخشی'] }
+          ],
+          impacts: [
+            { id: 'i21', title: 'تملک اراضی حاشیه جاده', type: 'negative', domain: 'حقوقی', severity: 4, probability: 4, score: 16, description: 'نیاز به تملک نوار باریکی از اراضی کشاورزی و مسکونی در برخی نقاط.', affectedGroups: ['مالکان حاشیه'], mitigationPlan: 'غرامت عادلانه و مسیر جایگزین در نقاط حساس' },
+            { id: 'i22', title: 'گرد و غبار و آلودگی صوتی در فاز ساخت', type: 'negative', domain: 'سلامت', severity: 3, probability: 5, score: 15, description: 'فعالیت ماشین‌آلات سنگین کیفیت زندگی موقت را کاهش می‌دهد.', affectedGroups: ['ساکنان مسیر'], mitigationPlan: 'آب‌پاشی منظم و محدودیت ساعات کار شبانه' },
+            { id: 'i23', title: 'قطع موقت دسترسی به برخی مزارع', type: 'negative', domain: 'اقتصادی', severity: 3, probability: 4, score: 12, description: 'در دوره خاکبرداری دسترسی کشاورزان مختل می‌شود.', affectedGroups: ['کشاورزان'], mitigationPlan: 'مسیرهای موقت و اطلاع‌رسانی قبلی' },
+            { id: 'i24', title: 'بهبود دسترسی به خدمات درمانی و آموزشی', type: 'positive', domain: 'اجتماعی', severity: 5, probability: 5, score: 25, description: 'کاهش زمان رسیدن به مرکز بهداشت و مدارس شبانه‌روزی.', affectedGroups: ['زنان', 'کودکان', 'سالمندان'], mitigationPlan: '' },
+            { id: 'i25', title: 'تسهیل فروش محصولات کشاورزی', type: 'positive', domain: 'اقتصادی', severity: 4, probability: 5, score: 20, description: 'دسترسی بهتر به بازار شهر و کاهش ضایعات محصول.', affectedGroups: ['کشاورزان', 'باغداران'], mitigationPlan: '' },
+            { id: 'i26', title: 'کاهش انزوای اجتماعی روستاها', type: 'positive', domain: 'اجتماعی', severity: 4, probability: 4, score: 16, description: 'ارتباط آسان‌تر با سایر روستاها و شهر.', affectedGroups: ['جوانان', 'زنان'], mitigationPlan: '' },
+            { id: 'i27', title: 'ایجاد اشتغال موقت محلی', type: 'positive', domain: 'اقتصادی', severity: 3, probability: 5, score: 15, description: 'نیاز به کارگر ساده و نیمه‌ماهر در فاز ساخت.', affectedGroups: ['جوانان روستایی'], mitigationPlan: '' },
+            { id: 'i28', title: 'افزایش ایمنی تردد', type: 'positive', domain: 'سلامت', severity: 4, probability: 4, score: 16, description: 'جایگزینی جاده خاکی پرخطر با مسیر آسفالت.', affectedGroups: ['همه ساکنان'], mitigationPlan: '' }
+          ],
+          mitigations: [
+            { id: 'm21', title: 'پرداخت غرامت تملک اراضی', responsible: 'اداره راهداری', done: true },
+            { id: 'm22', title: 'آب‌پاشی و کنترل گرد و غبار', responsible: 'پیمانکار', done: false },
+            { id: 'm23', title: 'ایجاد مسیر موقت دسترسی مزارع', responsible: 'پیمانکار + شورا', done: false }
+          ],
+          indicators: [
+            { name: 'زمان دسترسی به مرکز بهداشت (دقیقه)', values: [55, 48, 40, 32, 25] },
+            { name: 'رضایت ساکنان از دسترسی (٪)', values: [35, 45, 58, 70, 82] },
+            { name: 'حجم فروش محصول خارج روستا', values: [20, 35, 55, 80, 110] }
+          ]
+        },
+        {
+          id: 'p3',
+          title: 'مجتمع بوم‌گردی و صنایع‌دستی روستای گورک',
+          type: 'گردشگری روستایی',
+          location: 'بوشهر · تنگستان · روستای گورک',
+          status: 'draft',
+          progress: 22,
+          riskLevel: 'low',
+          description: 'احداث و راه‌اندازی مجتمع بوم‌گردی شامل اقامتگاه، کارگاه صنایع‌دستی زنان و مسیر طبیعت‌گردی برای تنوع‌بخشی معیشت روستایی و حفظ فرهنگ محلی.',
+          stakeholders: [
+            { id: 's31', name: 'زنان صنعتگر روستا', category: 'جوامع محلی', power: 3, interest: 5, influence: 'متوسط', concerns: ['بازار فروش', 'آموزش'] },
+            { id: 's32', name: 'شورای اسلامی روستا', category: 'جوامع محلی', power: 4, interest: 5, influence: 'بالا', concerns: ['مالکیت زمین', 'سود جمعی'] },
+            { id: 's33', name: 'جوانان روستا', category: 'نیروی کار', power: 2, interest: 4, influence: 'کم', concerns: ['اشتغال پایدار'] },
+            { id: 's34', name: 'اداره میراث فرهنگی و گردشگری', category: 'دولتی', power: 5, interest: 4, influence: 'بالا', concerns: ['استاندارد اقامتگاه'] },
+            { id: 's35', name: 'مالکان خانه‌های قدیمی', category: 'جوامع محلی', power: 3, interest: 4, influence: 'متوسط', concerns: ['اجاره یا مشارکت'] },
+            { id: 's36', name: 'تعاونی زنان روستایی', category: 'جوامع محلی', power: 3, interest: 5, influence: 'متوسط', concerns: ['مدیریت مشترک'] },
+            { id: 's37', name: 'راهنمایان طبیعت محلی', category: 'نیروی کار', power: 2, interest: 4, influence: 'کم', concerns: ['درآمد فصلی'] },
+            { id: 's38', name: 'بخشداری', category: 'دولتی', power: 4, interest: 3, influence: 'متوسط', concerns: ['مجوزها'] }
+          ],
+          impacts: [
+            { id: 'i31', title: 'ورود گردشگر و تغییر سبک زندگی', type: 'negative', domain: 'فرهنگی', severity: 3, probability: 3, score: 9, description: 'حضور گردشگران ممکن است هنجارهای محلی را تحت تأثیر قرار دهد.', affectedGroups: ['خانواده‌های سنتی'], mitigationPlan: 'ضوابط رفتار گردشگر و آموزش جامعه میزبان' },
+            { id: 'i32', title: 'رقابت ناعادلانه با خانه‌های محلی', type: 'negative', domain: 'اقتصادی', severity: 2, probability: 3, score: 6, description: 'اقامتگاه رسمی ممکن است اجاره خانه‌های شخصی را تحت‌الشعاع قرار دهد.', affectedGroups: ['مالکان خانه'], mitigationPlan: 'ادغام خانه‌های محلی در شبکه اقامتگاه و سهم‌بری' },
+            { id: 'i33', title: 'فشار بر منابع آب و پسماند', type: 'negative', domain: 'محیطی', severity: 3, probability: 3, score: 9, description: 'افزایش بازدیدکننده نیاز به مدیریت پسماند و آب را بالا می‌برد.', affectedGroups: ['کل روستا'], mitigationPlan: 'سیستم تفکیک پسماند و صرفه‌جویی آب از ابتدا' },
+            { id: 'i34', title: 'اشتغال پایدار برای زنان روستا', type: 'positive', domain: 'اقتصادی', severity: 5, probability: 4, score: 20, description: 'کارگاه صنایع‌دستی و خدمات اقامتگاه فرصت شغلی مستقیم ایجاد می‌کند.', affectedGroups: ['زنان'], mitigationPlan: '' },
+            { id: 'i35', title: 'حفظ و احیای مهارت‌های سنتی', type: 'positive', domain: 'فرهنگی', severity: 4, probability: 5, score: 20, description: 'بافندگی، سفال و غذاهای محلی به منبع درآمد و افتخار تبدیل می‌شوند.', affectedGroups: ['زنان', 'نسل جوان'], mitigationPlan: '' },
+            { id: 'i36', title: 'تنوع‌بخشی معیشت روستایی', type: 'positive', domain: 'اقتصادی', severity: 4, probability: 4, score: 16, description: 'کاهش وابستگی صرف به کشاورزی و دامداری سنتی.', affectedGroups: ['خانوارها'], mitigationPlan: '' },
+            { id: 'i37', title: 'تقویت هویت و غرور محلی', type: 'positive', domain: 'اجتماعی', severity: 4, probability: 4, score: 16, description: 'شناخته‌شدن روستا به عنوان مقصد بوم‌گردی حس تعلق را افزایش می‌دهد.', affectedGroups: ['جوانان', 'شورا'], mitigationPlan: '' },
+            { id: 'i38', title: 'جذب سرمایه خرد محلی', type: 'positive', domain: 'اقتصادی', severity: 3, probability: 3, score: 9, description: 'امکان مشارکت مالی خانواده‌ها در تعاونی بوم‌گردی.', affectedGroups: ['ساکنان'], mitigationPlan: '' }
+          ],
+          mitigations: [
+            { id: 'm31', title: 'تدوین منشور رفتار گردشگر و جامعه میزبان', responsible: 'شورای روستا + میراث', done: false },
+            { id: 'm32', title: 'ادغام خانه‌های محلی در شبکه اقامت', responsible: 'تعاونی زنان', done: false },
+            { id: 'm33', title: 'طراحی سیستم پسماند و آب از مرحله اول', responsible: 'پیمانکار + بخشداری', done: true }
+          ],
+          indicators: [
+            { name: 'تعداد شب‌اقامت ماهانه', values: [0, 15, 40, 80, 140] },
+            { name: 'درآمد زنان از صنایع‌دستی (میلیون)', values: [2, 5, 12, 22, 35] },
+            { name: 'رضایت ساکنان از پروژه (٪)', values: [55, 62, 70, 78, 85] }
+          ]
+        }
+      ],
+      aiInsights: [
+        { id: 'ai1', projectId: 'p1', type: 'warning', title: 'ریسک تنش بین روستاها بر سر آب', text: 'پروژه آبیاری دشتستان: بالاترین ریسک در حوزه عدالت تخصیص آب بین روستاهاست. بدون کمیته مشترک شفاف، احتمال درگیری محلی وجود دارد.', confidence: 91, tags: ['اجتماعی', 'آب'] },
+        { id: 'ai2', projectId: 'p1', type: 'recommendation', title: 'حمایت مالی از کشاورزان کم‌بضاعت', text: 'سهم آورده برای اتصال به شبکه نباید مانع مشارکت دهک‌های پایین شود. یارانه هدفمند و اقساط بلندمدت ضروری است.', confidence: 88, tags: ['اقتصادی', 'عدالت'] },
+        { id: 'ai3', projectId: 'p1', type: 'opportunity', title: 'فرصت اشتغال نگهداری سیستم', text: 'آموزش جوانان محلی برای نگهداری و تعمیر سیستم آبیاری می‌تواند اشتغال پایدار ایجاد کند و وابستگی به نیروهای خارجی را کم کند.', confidence: 84, tags: ['اشتغال'] },
+        { id: 'ai4', projectId: 'p2', type: 'warning', title: 'تملک اراضی حاشیه جاده', text: 'پروژه جاده تنگستان–دشتی: تملک اراضی کشاورزی حاشیه مسیر حساس‌ترین نقطه اجتماعی است. غرامت عادلانه و مسیر جایگزین در نقاط پرتراکم توصیه می‌شود.', confidence: 89, tags: ['حقوقی'] },
+        { id: 'ai5', projectId: 'p2', type: 'recommendation', title: 'اولویت‌دهی به دسترسی خدمات', text: 'تأکید بر کاهش زمان رسیدن به مرکز بهداشت و مدرسه می‌تواند حمایت اجتماعی قوی ایجاد کند. اطلاع‌رسانی منظم پیشرفت به شوراها ضروری است.', confidence: 86, tags: ['اجتماعی', 'سلامت'] },
+        { id: 'ai6', projectId: 'p2', type: 'opportunity', title: 'بازاررسانی محصولات کشاورزی', text: 'جاده جدید پتانسیل بالایی برای افزایش فروش مستقیم محصولات دارد. ایجاد نقطه جمع‌آوری و بارانداز در یکی از روستاها پیشنهاد می‌شود.', confidence: 87, tags: ['اقتصادی'] },
+        { id: 'ai7', projectId: 'p3', type: 'opportunity', title: 'پروژه الگوی معیشت جایگزین', text: 'مجتمع بوم‌گردی گورک: ریسک پایین و پذیرش اجتماعی بالا. پتانسیل تبدیل به الگوی تنوع‌بخشی معیشت برای روستاهای مشابه استان.', confidence: 93, tags: ['گردشگری', 'زنان'] },
+        { id: 'ai8', projectId: 'p3', type: 'recommendation', title: 'مشارکت واقعی زنان در مدیریت', text: 'تعاونی زنان باید نقش واقعی در تصمیم‌گیری و سهم‌بری داشته باشد، نه فقط نیروی کار. این امر پایداری اجتماعی پروژه را تضمین می‌کند.', confidence: 90, tags: ['جنسیتی', 'مشارکت'] },
+        { id: 'ai9', projectId: 'p3', type: 'warning', title: 'مدیریت پسماند و آب از روز اول', text: 'افزایش گردشگر بدون زیرساخت پسماند و آب، سریع‌ترین راه برای نارضایتی محلی است. این موارد را از مرحله طراحی لحاظ کنید.', confidence: 85, tags: ['محیطی'] }
+      ]
+    };
+
+    // ==================== STATE ====================
+    let state = {
+      user: null,
+      role: null,
+      currentPage: 'login',
+      currentProjectId: null,
+      statusFilter: 'all',
+      impactForm: { type: 'positive', domain: null },
+      scenario: 'optimistic',
+      charts: {}
+    };
+
+    // ==================== STORAGE ====================
+    function loadData() {
+      const saved = localStorage.getItem('sia_projects');
+      if (saved) {
+        try { return JSON.parse(saved); } catch(e) {}
+      }
+      return JSON.parse(JSON.stringify(mockData));
+    }
+    function saveData(data) {
+      localStorage.setItem('sia_projects', JSON.stringify(data));
+    }
+    let data = loadData();
+
+    // ==================== UTILS ====================
+    function toast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      const colors = { info: 'text-primary-600', success: 'text-emerald-600', error: 'text-red-500' };
+      el.innerHTML = `<i data-lucide="${type==='success'?'check-circle':type==='error'?'x-circle':'info'}" class="w-4 h-4 ${colors[type]}"></i><span>${msg}</span>`;
+      lucide.createIcons();
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function animateNumber(el, target, duration = 800) {
+      const start = 0;
+      const startTime = performance.now();
+      function update(now) {
+        const progress = Math.min((now - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = Math.floor(start + (target - start) * eased).toLocaleString('fa-IR');
+        if (progress < 1) requestAnimationFrame(update);
+      }
+      requestAnimationFrame(update);
+    }
+
+    function riskLabel(level) {
+      const map = { high: { text: 'بالا', cls: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' },
+                    medium: { text: 'متوسط', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
+                    low: { text: 'پایین', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' } };
+      return map[level] || map.medium;
+    }
+    function statusLabel(s) {
+      const map = { draft: 'پیش‌نویس', review: 'در بررسی', approved: 'تأییدشده' };
+      return map[s] || s;
+    }
+    function statusColor(s) {
+      const map = { draft: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
+                    review: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+                    approved: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' };
+      return map[s] || map.draft;
+    }
+
+    // ==================== THEME ====================
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      localStorage.setItem('sia_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+      lucide.createIcons();
+      Object.values(state.charts).forEach(c => c && c.update && c.update());
+    }
+    function initTheme() {
+      const saved = localStorage.getItem('sia_theme');
+      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    // ==================== AUTH ====================
+    function loginAs(role) {
+      state.role = role;
+      state.user = role === 'manager' ? 'مدیر سیستم' : 'ارزیاب پروژه';
+      document.getElementById('user-name').textContent = state.user;
+      document.getElementById('user-role').textContent = role === 'manager' ? 'مدیر' : 'ارزیاب';
+      document.getElementById('user-avatar').textContent = role === 'manager' ? 'م' : 'ا';
+      document.getElementById('bottom-nav').classList.remove('hidden');
+      navigate('home');
+      toast('خوش آمدید!', 'success');
+    }
+
+    // ==================== ROUTER ====================
+    function navigate(page, projectId = null) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      const el = document.getElementById('page-' + page);
+      if (el) el.classList.add('active');
+      state.currentPage = page;
+      if (projectId) state.currentProjectId = projectId;
+
+      document.querySelectorAll('.nav-item').forEach(n => {
+        n.classList.toggle('active', n.dataset.page === page || (page === 'detail' && n.dataset.page === 'projects'));
+      });
+
+      if (page === 'home') renderHome();
+      if (page === 'projects') renderProjects();
+      if (page === 'detail') renderDetail();
+      if (page === 'ai') renderAI();
+      lucide.createIcons();
+      window.scrollTo(0, 0);
+    }
+
+    // ==================== HOME ====================
+    function renderHome() {
+      const projects = data.projects;
+      const totalImpacts = projects.reduce((s, p) => s + p.impacts.length, 0);
+      const totalStakeholders = projects.reduce((s, p) => s + p.stakeholders.length, 0);
+      const avgRisk = projects.reduce((s, p) => {
+        const scores = p.impacts.filter(i => i.type === 'negative').map(i => i.score);
+        return s + (scores.length ? scores.reduce((a,b)=>a+b,0)/scores.length : 0);
+      }, 0) / projects.length;
+
+      animateNumber(document.getElementById('kpi-projects'), projects.length);
+      animateNumber(document.getElementById('kpi-impacts'), totalImpacts);
+      animateNumber(document.getElementById('kpi-stakeholders'), totalStakeholders);
+      document.getElementById('kpi-risk').textContent = avgRisk.toFixed(1).replace('.', '٫');
+
+      // Recent projects
+      const container = document.getElementById('recent-projects');
+      container.innerHTML = projects.map(p => projectCardHTML(p)).join('');
+
+      // Charts
+      setTimeout(() => {
+        renderDonutChart();
+        renderRiskBarChart();
+      }, 100);
+      lucide.createIcons();
+    }
+
+    function projectCardHTML(p) {
+      const rl = riskLabel(p.riskLevel);
+      return `
+        <div onclick="navigate('detail','${p.id}')" class="glass p-4 rounded-3xl shadow-soft btn-press cursor-pointer hover:shadow-glow transition-all">
+          <div class="flex items-start gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary-400 to-violet-500 flex items-center justify-center shrink-0">
+              <i data-lucide="${p.type.includes('انرژی') ? 'zap' : 'building-2'}" class="w-6 h-6 text-white"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold text-sm truncate">${p.title}</div>
+              <div class="text-xs text-slate-500 mt-0.5">${p.type} · ${p.location}</div>
+              <div class="flex items-center gap-2 mt-2">
+                <span class="text-[10px] px-2 py-0.5 rounded-full ${statusColor(p.status)}">${statusLabel(p.status)}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full ${rl.cls}">ریسک ${rl.text}</span>
+              </div>
+              <div class="mt-2 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-l from-primary-500 to-violet-500 rounded-full" style="width:${p.progress}%"></div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderDonutChart() {
+      const pos = data.projects.reduce((s,p) => s + p.impacts.filter(i=>i.type==='positive').length, 0);
+      const neg = data.projects.reduce((s,p) => s + p.impacts.filter(i=>i.type==='negative').length, 0);
+      const ctx = document.getElementById('chart-impact-donut');
+      if (state.charts.donut) state.charts.donut.destroy();
+      state.charts.donut = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['مثبت', 'منفی'],
+          datasets: [{ data: [pos, neg], backgroundColor: ['#10b981', '#ef4444'], borderWidth: 0, hoverOffset: 6 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '65%',
+          plugins: { legend: { position: 'bottom', labels: { font: { family: 'Vazirmatn', size: 11 }, padding: 12 } } }
+        }
+      });
+    }
+
+    function renderRiskBarChart() {
+      const ctx = document.getElementById('chart-risk-bar');
+      if (state.charts.riskBar) state.charts.riskBar.destroy();
+      const labels = data.projects.map(p => p.title.split(' - ')[0].substring(0, 12));
+      const scores = data.projects.map(p => {
+        const neg = p.impacts.filter(i => i.type === 'negative');
+        return neg.length ? (neg.reduce((s,i)=>s+i.score,0)/neg.length).toFixed(1) : 0;
+      });
+      state.charts.riskBar = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{ label: 'میانگین ریسک منفی', data: scores, backgroundColor: ['#ef4444','#f59e0b','#10b981'], borderRadius: 8, borderSkipped: false }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, max: 25, ticks: { font: { family: 'Vazirmatn', size: 10 } }, grid: { color: 'rgba(148,163,184,0.15)' } },
+            x: { ticks: { font: { family: 'Vazirmatn', size: 10 } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // ==================== PROJECTS ====================
+    function renderProjects() {
+      filterProjects();
+    }
+    function setStatusFilter(status) {
+      state.statusFilter = status;
+      document.querySelectorAll('#status-filters .chip').forEach(c => {
+        c.classList.toggle('active', c.dataset.status === status);
+      });
+      filterProjects();
+    }
+    function filterProjects() {
+      const q = (document.getElementById('project-search')?.value || '').trim();
+      let list = data.projects;
+      if (state.statusFilter !== 'all') list = list.filter(p => p.status === state.statusFilter);
+      if (q) list = list.filter(p => p.title.includes(q) || p.type.includes(q) || p.location.includes(q));
+      const container = document.getElementById('projects-list');
+      if (!list.length) {
+        container.innerHTML = `<div class="text-center py-16 text-slate-400"><i data-lucide="folder-open" class="w-12 h-12 mx-auto mb-3 opacity-50"></i><p>پروژه‌ای یافت نشد</p></div>`;
+      } else {
+        container.innerHTML = list.map(p => projectCardHTML(p)).join('');
+      }
+      lucide.createIcons();
+    }
+
+    // ==================== DETAIL ====================
+    function renderDetail() {
+      const p = data.projects.find(x => x.id === state.currentProjectId);
+      if (!p) return navigate('projects');
+      document.getElementById('detail-title').textContent = p.title;
+      document.getElementById('detail-type').textContent = `${p.type} · ${p.location}`;
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('active', 'bg-primary-500', 'text-white');
+            b.classList.add('text-slate-600', 'dark:text-slate-300');
+          });
+          btn.classList.add('active', 'bg-primary-500', 'text-white');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-300');
+          document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+          document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+          if (btn.dataset.tab === 'monitor') setTimeout(() => renderMonitorChart(p), 50);
+        };
+      });
+
+      // Overview
+      const rl = riskLabel(p.riskLevel);
+      document.getElementById('tab-overview').innerHTML = `
+        <div class="glass p-4 rounded-3xl shadow-soft space-y-3">
+          <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">${p.description}</p>
+          <div class="flex flex-wrap gap-2">
+            <span class="text-xs px-2.5 py-1 rounded-full ${statusColor(p.status)}">${statusLabel(p.status)}</span>
+            <span class="text-xs px-2.5 py-1 rounded-full ${rl.cls}">ریسک ${rl.text}</span>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300">${p.progress}% پیشرفت</span>
+          </div>
+          <div class="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div class="h-full bg-gradient-to-l from-primary-500 to-violet-500 rounded-full transition-all" style="width:${p.progress}%"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="glass p-3 rounded-2xl text-center">
+            <div class="text-xl font-bold text-primary-600">${p.impacts.length}</div>
+            <div class="text-[10px] text-slate-500">تأثیر</div>
+          </div>
+          <div class="glass p-3 rounded-2xl text-center">
+            <div class="text-xl font-bold text-violet-600">${p.stakeholders.length}</div>
+            <div class="text-[10px] text-slate-500">ذی‌نفع</div>
+          </div>
+          <div class="glass p-3 rounded-2xl text-center">
+            <div class="text-xl font-bold text-emerald-600">${p.mitigations.filter(m=>m.done).length}/${p.mitigations.length}</div>
+            <div class="text-[10px] text-slate-500">اقدام</div>
+          </div>
+        </div>`;
+
+      // Stakeholders
+      document.getElementById('tab-stakeholders').innerHTML = p.stakeholders.map(s => `
+        <div class="glass p-4 rounded-2xl shadow-soft">
+          <div class="flex items-center justify-between mb-2">
+            <div class="font-semibold text-sm">${s.name}</div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700">${s.category}</span>
+          </div>
+          <div class="flex gap-4 text-xs text-slate-500 mb-2">
+            <span>قدرت: ${'●'.repeat(s.power)}${'○'.repeat(5-s.power)}</span>
+            <span>منافع: ${'●'.repeat(s.interest)}${'○'.repeat(5-s.interest)}</span>
+          </div>
+          <div class="flex flex-wrap gap-1">
+            ${s.concerns.map(c => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">${c}</span>`).join('')}
+          </div>
+        </div>`).join('');
+
+      // Impacts
+      document.getElementById('tab-impacts').innerHTML = `
+        <div class="glass p-3 rounded-2xl mb-3 text-xs text-slate-500 text-center">ماتریس تأثیر: احتمال × شدت · کلیک برای جزئیات</div>
+        ${p.impacts.map(i => {
+          const color = i.type === 'positive' ? 'border-r-emerald-500' : 'border-r-red-500';
+          const badge = i.type === 'positive' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300';
+          return `
+          <div onclick="showImpactDetail('${p.id}','${i.id}')" class="glass p-4 rounded-2xl shadow-soft border-r-4 ${color} btn-press cursor-pointer">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-semibold text-sm">${i.title}</div>
+                <div class="text-xs text-slate-500 mt-0.5">${i.domain}</div>
+              </div>
+              <div class="text-left shrink-0">
+                <span class="text-[10px] px-2 py-0.5 rounded-full ${badge}">${i.type==='positive'?'مثبت':'منفی'}</span>
+                <div class="text-lg font-bold mt-1 ${i.type==='positive'?'text-emerald-600':'text-red-500'}">${i.score}</div>
+              </div>
+            </div>
+            <div class="flex gap-3 mt-2 text-[10px] text-slate-400">
+              <span>شدت ${i.severity}/۵</span>
+              <span>احتمال ${i.probability}/۵</span>
+            </div>
+          </div>`;
+        }).join('')}`;
+
+      // Mitigation
+      document.getElementById('tab-mitigation').innerHTML = p.mitigations.map(m => `
+        <label class="glass p-4 rounded-2xl shadow-soft flex items-center gap-3 cursor-pointer btn-press">
+          <input type="checkbox" ${m.done?'checked':''} onchange="toggleMitigation('${p.id}','${m.id}')" class="w-5 h-5 rounded accent-primary-500" />
+          <div class="flex-1">
+            <div class="font-medium text-sm ${m.done?'line-through text-slate-400':''}">${m.title}</div>
+            <div class="text-xs text-slate-500">${m.responsible}</div>
+          </div>
+        </label>`).join('') || '<p class="text-center text-slate-400 py-8">اقدامی ثبت نشده</p>';
+
+      // Monitor
+      document.getElementById('tab-monitor').innerHTML = `
+        <div class="glass p-4 rounded-3xl shadow-soft">
+          <h4 class="font-semibold text-sm mb-3">روند شاخص‌ها</h4>
+          <div class="h-52"><canvas id="chart-monitor"></canvas></div>
+        </div>`;
+
+      // Report
+      document.getElementById('tab-report').innerHTML = `
+        <div class="glass p-5 rounded-3xl shadow-soft text-center space-y-4">
+          <i data-lucide="file-text" class="w-12 h-12 mx-auto text-primary-500"></i>
+          <p class="text-sm text-slate-500">گزارش کامل پروژه را می‌توانید چاپ کنید یا به صورت PDF ذخیره نمایید.</p>
+          <button onclick="printReport()" class="w-full py-3 rounded-2xl bg-gradient-to-l from-primary-500 to-violet-600 text-white font-medium btn-press">تولید گزارش (چاپ)</button>
+        </div>`;
+
+      lucide.createIcons();
+    }
+
+    function renderMonitorChart(p) {
+      const ctx = document.getElementById('chart-monitor');
+      if (!ctx) return;
+      if (state.charts.monitor) state.charts.monitor.destroy();
+      const labels = ['فاز ۱','فاز ۲','فاز ۳','فاز ۴','فعلی'];
+      state.charts.monitor = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: p.indicators.map((ind, idx) => ({
+            label: ind.name,
+            data: ind.values,
+            borderColor: ['#6366f1','#10b981','#f59e0b'][idx % 3],
+            backgroundColor: 'transparent',
+            tension: 0.35,
+            pointRadius: 4
+          }))
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { font: { family: 'Vazirmatn', size: 10 }, padding: 10 } } },
+          scales: {
+            y: { ticks: { font: { family: 'Vazirmatn', size: 10 } }, grid: { color: 'rgba(148,163,184,0.15)' } },
+            x: { ticks: { font: { family: 'Vazirmatn', size: 10 } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function showImpactDetail(pid, iid) {
+      const p = data.projects.find(x => x.id === pid);
+      const i = p.impacts.find(x => x.id === iid);
+      if (!i) return;
+      const badge = i.type === 'positive' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700';
+      document.getElementById('impact-detail-content').innerHTML = `
+        <div class="w-12 h-1.5 bg-slate-300 dark:bg-slate-600 rounded-full mx-auto mb-4"></div>
+        <div class="flex items-center gap-2 mb-3">
+          <span class="text-xs px-2.5 py-1 rounded-full ${badge}">${i.type==='positive'?'مثبت':'منفی'}</span>
+          <span class="text-xs text-slate-500">${i.domain}</span>
+        </div>
+        <h3 class="font-bold text-lg mb-2">${i.title}</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">${i.description}</p>
+        <div class="grid grid-cols-3 gap-2 mb-4">
+          <div class="glass p-3 rounded-xl text-center"><div class="text-lg font-bold">${i.severity}</div><div class="text-[10px] text-slate-500">شدت</div></div>
+          <div class="glass p-3 rounded-xl text-center"><div class="text-lg font-bold">${i.probability}</div><div class="text-[10px] text-slate-500">احتمال</div></div>
+          <div class="glass p-3 rounded-xl text-center"><div class="text-lg font-bold text-primary-600">${i.score}</div><div class="text-[10px] text-slate-500">امتیاز</div></div>
+        </div>
+        ${i.mitigationPlan ? `<div class="glass p-3 rounded-xl mb-4"><div class="text-xs text-slate-500 mb-1">برنامه کاهش</div><div class="text-sm">${i.mitigationPlan}</div></div>` : ''}
+        <div class="text-xs text-slate-500 mb-1">گروه‌های متأثر</div>
+        <div class="flex flex-wrap gap-1 mb-4">${i.affectedGroups.map(g=>`<span class="text-xs px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-700">${g}</span>`).join('')}</div>
+        <button onclick="closeModal()" class="w-full py-3 rounded-2xl glass font-medium btn-press">بستن</button>`;
+      openModal('impact-detail');
+      lucide.createIcons();
+    }
+
+    function toggleMitigation(pid, mid) {
+      const p = data.projects.find(x => x.id === pid);
+      const m = p.mitigations.find(x => x.id === mid);
+      if (m) { m.done = !m.done; saveData(data); toast(m.done ? 'اقدام تکمیل شد' : 'اقدام باز شد', 'success'); }
+    }
+
+    // ==================== ADD IMPACT ====================
+    function openAddImpact() {
+      state.impactForm = { type: 'positive', domain: null };
+      document.getElementById('btn-pos').className = 'py-3 rounded-2xl border-2 border-emerald-400 text-emerald-600 font-medium text-sm btn-press';
+      document.getElementById('btn-neg').className = 'py-3 rounded-2xl border-2 border-slate-200 dark:border-slate-600 text-slate-500 font-medium text-sm btn-press';
+      document.querySelectorAll('.domain-chip').forEach(c => c.classList.remove('active'));
+      document.getElementById('sev-slider').value = 3;
+      document.getElementById('prob-slider').value = 3;
+      document.getElementById('impact-title').value = '';
+      document.getElementById('impact-desc').value = '';
+      updateRiskPreview();
+      openModal('impact');
+    }
+    function setImpactType(t) {
+      state.impactForm.type = t;
+      document.getElementById('btn-pos').className = t==='positive' ? 'py-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 text-emerald-600 font-medium text-sm btn-press' : 'py-3 rounded-2xl border-2 border-slate-200 dark:border-slate-600 text-slate-500 font-medium text-sm btn-press';
+      document.getElementById('btn-neg').className = t==='negative' ? 'py-3 rounded-2xl border-2 border-red-400 bg-red-50 text-red-600 font-medium text-sm btn-press' : 'py-3 rounded-2xl border-2 border-slate-200 dark:border-slate-600 text-slate-500 font-medium text-sm btn-press';
+    }
+    document.querySelectorAll('.domain-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.domain-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        state.impactForm.domain = chip.dataset.domain;
+      });
+    });
+    function updateRiskPreview() {
+      const s = +document.getElementById('sev-slider').value;
+      const p = +document.getElementById('prob-slider').value;
+      document.getElementById('sev-val').textContent = s;
+      document.getElementById('prob-val').textContent = p;
+      document.getElementById('risk-preview').textContent = (s * p).toLocaleString('fa-IR');
+    }
+    function saveImpact() {
+      const title = document.getElementById('impact-title').value.trim();
+      if (!title) { toast('عنوان را وارد کنید', 'error'); return; }
+      if (!state.impactForm.domain) { toast('حوزه را انتخاب کنید', 'error'); return; }
+      const p = data.projects.find(x => x.id === state.currentProjectId);
+      if (!p) return;
+      const sev = +document.getElementById('sev-slider').value;
+      const prob = +document.getElementById('prob-slider').value;
+      p.impacts.push({
+        id: 'i' + Date.now(),
+        title,
+        type: state.impactForm.type,
+        domain: state.impactForm.domain,
+        severity: sev,
+        probability: prob,
+        score: sev * prob,
+        description: document.getElementById('impact-desc').value.trim() || '—',
+        affectedGroups: ['عمومی'],
+        mitigationPlan: ''
+      });
+      saveData(data);
+      closeModal();
+      renderDetail();
+      toast('تأثیر با موفقیت ثبت شد', 'success');
+    }
+
+    // ==================== AI PANEL ====================
+    function renderAI() {
+      const sel = document.getElementById('ai-project-select');
+      sel.innerHTML = data.projects.map(p => `<option value="${p.id}">${p.title}</option>`).join('');
+      renderAIInsights();
+      renderPriorityList();
+      setTimeout(() => {
+        renderRadarChart();
+        renderScenarioChart();
+      }, 100);
+      setScenario(state.scenario);
+    }
+    function renderAIInsights() {
+      const pid = document.getElementById('ai-project-select').value;
+      const insights = data.aiInsights.filter(a => a.projectId === pid);
+      const container = document.getElementById('ai-insights');
+      const typeMap = {
+        warning: { icon: 'alert-triangle', color: 'border-r-amber-500', bg: 'bg-amber-50 dark:bg-amber-900/20', label: 'هشدار' },
+        recommendation: { icon: 'lightbulb', color: 'border-r-primary-500', bg: 'bg-primary-50 dark:bg-primary-900/20', label: 'توصیه' },
+        opportunity: { icon: 'sparkles', color: 'border-r-emerald-500', bg: 'bg-emerald-50 dark:bg-emerald-900/20', label: 'فرصت' }
+      };
+      if (!insights.length) {
+        container.innerHTML = '<p class="text-center text-slate-400 py-6 text-sm">تحلیلی موجود نیست</p>';
+        return;
+      }
+      container.innerHTML = insights.map(a => {
+        const t = typeMap[a.type] || typeMap.recommendation;
+        return `
+          <div class="glass p-4 rounded-2xl shadow-soft border-r-4 ${t.color} ${t.bg}">
+            <div class="flex items-center gap-2 mb-2">
+              <i data-lucide="${t.icon}" class="w-4 h-4"></i>
+              <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/60 dark:bg-slate-800/60">${t.label}</span>
+              <span class="text-[10px] text-slate-400 mr-auto">اطمینان ${a.confidence}٪</span>
+            </div>
+            <div class="font-semibold text-sm mb-1">${a.title}</div>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed typewriter-text">${a.text}</p>
+            <div class="flex flex-wrap gap-1 mt-2">${a.tags.map(t=>`<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700">${t}</span>`).join('')}</div>
+          </div>`;
+      }).join('');
+      lucide.createIcons();
+    }
+    function generateNewAI() {
+      toast('در حال تولید تحلیل جدید...', 'info');
+      const btn = event.currentTarget;
+      btn.disabled = true;
+      setTimeout(() => {
+        const pid = document.getElementById('ai-project-select').value;
+        const extras = [
+          { type: 'recommendation', title: 'پایش مستمر شاخص‌ها', text: 'پیشنهاد می‌شود داشبورد پایش ماهانه با شاخص‌های رضایت جوامع و تعداد شکایات راه‌اندازی شود تا انحرافات سریع شناسایی گردند.', confidence: 84, tags: ['پایش'] },
+          { type: 'warning', title: 'ریسک تأخیر در اطلاع‌رسانی', text: 'تأخیر در اطلاع‌رسانی به ذی‌نفعان می‌تواند منجر به مقاومت اجتماعی شود. کانال‌های ارتباطی رسمی و غیررسمی را فعال نگه دارید.', confidence: 79, tags: ['ارتباطات'] },
+          { type: 'opportunity', title: 'همکاری با دانشگاه‌ها', text: 'انعقاد تفاهم‌نامه با دانشگاه‌های محلی برای ارزیابی مستقل و internships می‌تواند اعتبار پروژه را افزایش دهد.', confidence: 81, tags: ['آموزشی'] }
+        ];
+        const pick = extras[Math.floor(Math.random() * extras.length)];
+        data.aiInsights.push({ id: 'ai' + Date.now(), projectId: pid, ...pick });
+        saveData(data);
+        renderAIInsights();
+        btn.disabled = false;
+        toast('تحلیل جدید تولید شد', 'success');
+      }, 1500);
+    }
+    function setScenario(sc) {
+      state.scenario = sc;
+      document.querySelectorAll('.scenario-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.sc === sc);
+        b.classList.toggle('bg-emerald-100', sc==='optimistic' && b.dataset.sc==='optimistic');
+        b.classList.toggle('bg-slate-100', sc==='realistic' && b.dataset.sc==='realistic');
+        b.classList.toggle('bg-red-100', sc==='pessimistic' && b.dataset.sc==='pessimistic');
+      });
+      const texts = {
+        optimistic: 'در سناریوی خوش‌بینانه، با اجرای کامل برنامه‌های کاهش و مشارکت بالا، رضایت جوامع به بالای ۸۰٪ می‌رسد و ریسک‌های اصلی کنترل می‌شوند. اشتغال محلی حداکثر و شکایات حداقل خواهد بود.',
+        realistic: 'در سناریوی واقع‌بینانه، بخشی از اقدامات کاهش اجرا می‌شود. رضایت در محدوده ۶۰–۷۰٪ باقی می‌ماند و برخی ریسک‌های متوسط نیاز به مدیریت مستمر دارند.',
+        pessimistic: 'در سناریوی بدبینانه، تأخیر در غرامت و ضعف مشارکت منجر به مقاومت اجتماعی، افزایش شکایات و احتمال توقف موقت پروژه می‌شود. هزینه‌های اجتماعی به شکل قابل توجهی بالا می‌رود.'
+      };
+      document.getElementById('scenario-content').innerHTML = `<p class="text-slate-600 dark:text-slate-300 leading-relaxed">${texts[sc]}</p>`;
+      renderScenarioChart();
+    }
+    function renderScenarioChart() {
+      const ctx = document.getElementById('chart-scenario');
+      if (!ctx) return;
+      if (state.charts.scenario) state.charts.scenario.destroy();
+      const datasets = {
+        optimistic: [65, 72, 78, 85, 90],
+        realistic: [55, 60, 65, 68, 72],
+        pessimistic: [50, 48, 45, 42, 40]
+      };
+      state.charts.scenario = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['شروع', '۳ ماه', '۶ ماه', '۹ ماه', '۱۲ ماه'],
+          datasets: [{
+            label: 'شاخص پذیرش اجتماعی',
+            data: datasets[state.scenario],
+            borderColor: state.scenario==='optimistic'?'#10b981':state.scenario==='pessimistic'?'#ef4444':'#6366f1',
+            tension: 0.35, fill: true,
+            backgroundColor: state.scenario==='optimistic'?'rgba(16,185,129,0.1)':state.scenario==='pessimistic'?'rgba(239,68,68,0.1)':'rgba(99,102,241,0.1)'
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { min: 30, max: 100, ticks: { font: { family: 'Vazirmatn', size: 10 } }, grid: { color: 'rgba(148,163,184,0.15)' } },
+            x: { ticks: { font: { family: 'Vazirmatn', size: 10 } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+    function renderPriorityList() {
+      const items = [
+        { title: 'تشکیل کمیته مشترک تخصیص آب بین روستاها', impact: 5, effort: 2 },
+        { title: 'یارانه و اقساط برای کشاورزان کم‌درآمد', impact: 5, effort: 3 },
+        { title: 'پرداخت غرامت تملک اراضی حاشیه جاده', impact: 4, effort: 2 },
+        { title: 'مشارکت واقعی زنان در مدیریت بوم‌گردی', impact: 5, effort: 3 },
+        { title: 'سیستم مدیریت پسماند و آب اقامتگاه', impact: 4, effort: 3 }
+      ].sort((a,b) => (b.impact/b.effort) - (a.impact/a.effort));
+      document.getElementById('priority-list').innerHTML = items.map((item, idx) => `
+        <div class="flex items-center gap-3 p-3 rounded-xl glass">
+          <div class="w-7 h-7 rounded-lg bg-primary-100 dark:bg-primary-900/40 flex items-center justify-center text-xs font-bold text-primary-600">${idx+1}</div>
+          <div class="flex-1 text-sm">${item.title}</div>
+          <div class="text-[10px] text-slate-400">I${item.impact}/E${item.effort}</div>
+        </div>`).join('');
+    }
+    function renderRadarChart() {
+      const ctx = document.getElementById('chart-radar');
+      if (!ctx) return;
+      if (state.charts.radar) state.charts.radar.destroy();
+      state.charts.radar = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: ['اقتصادی', 'اجتماعی', 'محیطی', 'سلامت', 'حقوقی', 'فرهنگی'],
+          datasets: data.projects.map((p, idx) => {
+            const domains = ['اقتصادی','اجتماعی','محیطی','سلامت','حقوقی','فرهنگی'];
+            const scores = domains.map(d => {
+              const imp = p.impacts.filter(i => i.domain === d);
+              return imp.length ? imp.reduce((s,i)=>s+i.score,0)/imp.length : 5;
+            });
+            const colors = ['rgba(99,102,241,0.6)','rgba(16,185,129,0.6)','rgba(245,158,11,0.6)'];
+            return {
+              label: p.title.split(' - ')[0].substring(0, 14),
+              data: scores,
+              borderColor: colors[idx],
+              backgroundColor: colors[idx].replace('0.6','0.15'),
+              pointRadius: 3
+            };
+          })
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { font: { family: 'Vazirmatn', size: 10 }, padding: 8 } } },
+          scales: { r: { beginAtZero: true, max: 25, ticks: { display: false }, pointLabels: { font: { family: 'Vazirmatn', size: 10 } } } }
+        }
+      });
+    }
+
+    // ==================== MODALS ====================
+    function openModal(name) {
+      document.getElementById('modal-overlay').classList.add('open');
+      if (name === 'impact') document.getElementById('modal-impact').classList.add('open');
+      if (name === 'impact-detail') document.getElementById('modal-impact-detail').classList.add('open');
+    }
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.remove('open');
+      document.getElementById('modal-impact').classList.remove('open');
+      document.getElementById('modal-impact-detail').classList.remove('open');
+    }
+
+    // ==================== MISC ====================
+    function openAddProject() {
+      toast('در پروتوتایپ، از ۳ پروژه موجود استفاده کنید', 'info');
+    }
+    function resetData() {
+      if (confirm('آیا مطمئن هستید؟ تمام تغییرات حذف و به داده‌های اولیه بازمی‌گردد.')) {
+        localStorage.removeItem('sia_projects');
+        data = loadData();
+        toast('داده‌ها بازنشانی شد', 'success');
+        if (state.currentPage === 'home') renderHome();
+        else if (state.currentPage === 'projects') renderProjects();
+      }
+    }
+    function printReport() {
+      window.print();
+    }
+
+    // ==================== INIT ====================
+    initTheme();
+    lucide.createIcons();
+    // Auto dark preference already handled
+  </script>
+</body>
+</html>
